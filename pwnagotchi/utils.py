@@ -70,6 +70,16 @@ def parse_version(version):
     return tuple(version.split('.'))
 
 
+def is_whitelisted(hostname, mac, whitelist):
+    """
+    Checks if an access point is whitelisted by its essid (case sensitive),
+    its mac or the first three octets of its mac (both case insensitive)
+    """
+    mac = mac.lower()
+    macs = [entry.lower() for entry in whitelist]
+    return hostname in whitelist or mac in macs or mac[:8] in macs
+
+
 def remove_whitelisted(list_of_handshakes, list_of_whitelisted_strings, valid_on_error=True):
     """
     Removes a given list of whitelisted handshakes from a path list
@@ -83,7 +93,11 @@ def remove_whitelisted(list_of_handshakes, list_of_whitelisted_strings, valid_on
 
     for handshake in list_of_handshakes:
         try:
-            normalized_handshake = normalize(os.path.basename(handshake).rstrip('.pcap'))
+            name = os.path.basename(handshake)
+            # Don't use rstrip here: it strips characters, not a suffix, and would eat the end of the MAC
+            if name.endswith('.pcap'):
+                name = name[:-len('.pcap')]
+            normalized_handshake = normalize(name)
             for whitelist in list_of_whitelisted_strings:
                 normalized_whitelist = normalize(whitelist)
                 if normalized_whitelist in normalized_handshake:
